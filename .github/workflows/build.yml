@@ -1,0 +1,28 @@
+name: Build plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get AML headers
+        run: git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git aml
+
+      - name: Compile 32-bit .so
+        run: |
+          TOOLS="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          "$TOOLS/armv7a-linux-androideabi21-clang++" \
+            -shared -fPIC -O2 -std=c++17 -mthumb \
+            -static-libstdc++ -Wl,--exclude-libs,ALL \
+            -Iaml main.cpp aml/mod/logger.cpp \
+            -llog -o libBillboardFinder.so
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BillboardFinder
+          path: libBillboardFinder.so
